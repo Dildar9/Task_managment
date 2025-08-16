@@ -15,6 +15,8 @@ class Task extends Model
         'deadline',
         'assigned_to',
         'status',
+        'file_path',
+        'created_by'
     ];
 
     // Defining the relationship between the Task and the User (assigned_to)
@@ -28,6 +30,10 @@ class Task extends Model
         return $this->hasOne(Deadline::class);
     }
 
+    public function revisions()
+{
+    return $this->hasMany(TaskRevision::class);
+}
     public function users()
 {
     return $this->belongsToMany(User::class, 'task_user');

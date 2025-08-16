@@ -53,4 +53,9 @@ class User extends Authenticatable
     return $this->belongsToMany(Task::class, 'task_user');
 }
 
+ public function notifications()
+    {
+        return $this->morphMany(Notification::class, 'notifiable');
+    }
+
 }

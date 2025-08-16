@@ -24,10 +24,12 @@
                     <table class="min-w-full bg-white border-collapse border border-gray-200 mt-4">
                         <thead>
                             <tr>
+                                <th class="px-4 py-2 text-left">Task ID</th>
                                 <th class="px-4 py-2 text-left">Title</th>
                                 <th class="px-4 py-2 text-left">Description</th>
                                 <th class="px-4 py-2 text-left">Deadline</th>
                                 <th class="px-4 py-2 text-left">Assigned To</th>
+                                <th class="px-4 py-2 text-left">Created By</th>
                                 <th class="px-4 py-2 text-left">Status</th>
                                 <th class="px-4 py-2 text-left">Actions</th>
                             </tr>
@@ -35,72 +37,92 @@
                         <tbody>
                             @foreach ($tasks as $task)
                             {{-- @dd($task->extdeadline->new_deadline); --}}
-                                <tr>
+                                <tr> <td class="border px-4 py-2">
+                                   {{($task->id) }} <!-- Truncate the title -->
+                                        </td>
                                     <td class="border px-4 py-2">
                                    {{ \Illuminate\Support\Str::limit($task->title, 20) }} <!-- Truncate the title -->
                                         </td>
                                    <td class="border px-4 py-2">
                                        {{ \Illuminate\Support\Str::limit($task->description, 50) }} <!-- Truncate the description -->
                                     </td>
-                                    <td class="border px-4 py-2">{{ \Carbon\Carbon::parse($task->deadline)->format('F j, Y, g:i A') }}</td>
+                                  <td class="border px-4 py-2">
+    @if($task->deadline)
+        {{ \Carbon\Carbon::parse($task->deadline)->format('F j, Y, g:i A') }}
+    @else
+        <!-- If deadline is null, display an empty value -->
+        <span class="text-gray-500">No deadline set</span>
+    @endif
+</td>
                                                 <td class="border px-4 py-2">
                                                              @foreach ($task->users as $user)
                                                                  <p>{{ $user->name }}</p>
                                                              @endforeach
                                                          </td>
+                                                         
+                                    <td class="border px-4 py-2">{{$task->created_by}}</td>
                                     <td class="border px-4 py-2">{{ ucfirst($task->status) }}</td>
                                     <td class="border px-4 py-2">
-                                        {{-- @if(Auth::user()->type == 'POC' && $task->status == 'new') --}}
+                                         @if(Auth::user()->type == 'POC' )
+                                          <!-- Admin Action: Edit -->
+                                            <a href="{{ route('tasks.edit', $task->id) }}" class="text-blue-600 hover:text-blue-800">Edit</a> |
+                                           
+                                         
+                                            <!-- Admin Action: Delete with Confirmation -->
+                                            <button class="text-red-600 hover:text-red-800" data-bs-toggle="modal" data-bs-target="#deleteModal{{ $task->id }}">
+                                                Delete
+                                            </button> |
+                                        @if(Auth::user()->type == 'POC' && $task->status == 'new')
                                             <!-- Admin Action: Assign -->
                                             <button class="text-blue-600 hover:text-blue-800" data-bs-toggle="modal" data-bs-target="#assignModal{{ $task->id }}">
                                                 Assign
                                             </button> |
 
-                                        {{-- @endif --}}
+                                        @endif
                                         
-                                            <!-- Admin Action: Edit -->
-                                            <a href="{{ route('tasks.edit', $task->id) }}" class="text-blue-600 hover:text-blue-800">Edit</a> |
                                            
-                                           <button class="text-red-600 hover:text-red-800" data-bs-toggle="modal" data-bs-target="#viewModal{{ $task->id }}">
-                                                   View
-                                            </button>
-                                            <!-- Admin Action: Delete with Confirmation -->
-                                            <button class="text-red-600 hover:text-red-800" data-bs-toggle="modal" data-bs-target="#deleteModal{{ $task->id }}">
-                                                Delete
-                                            </button> |
                                             @if(Auth::user()->type != 'POC')
                                             <button class="text-blue-600 hover:text-blue-800" data-bs-toggle="modal" data-bs-target="#deadlineModal{{ $task->id }}">
                                                 RFD
                                             </button> |
-                                            <button class="text-blue-600 hover:text-blue-800" data-bs-toggle="modal" data-bs-target="#approveDeadlineModal{{ $task->id }}">
-                                                A/D
-                                            </button> |
+                                           
                                             @endif
 
-                                        {{-- @if(Auth::user()->type == 'POC' && $task->status != 'new' && $task->assigned_to) --}}
+                                        @if(Auth::user()->type == 'POC' && $task->status != 'new')
                                             <!-- Admin Action: Unassign -->
                                             <button class="text-red-600 hover:text-red-800" data-bs-toggle="modal" data-bs-target="#unassignModal{{ $task->id }}">
                                                 Unassign
                                             </button> |
-                                        {{-- @endif --}}
+                                             <button class="text-blue-600 hover:text-blue-800" data-bs-toggle="modal" data-bs-target="#approveDeadlineModal{{ $task->id }}">
+                                                A/D
+                                            </button> |
+                                        @endif
+                                         {{-- @if(Auth::user()->type == 'POC' && $task->status == 'finalized' )
+                                            <a href="{{ route('tasks.complete', $task->id) }}" class="text-blue-600 hover:text-blue-800">Complete</a> |
+                                         @endif --}}
 
-                                        {{-- @if(Auth::user()->type == 'developer' && $task->status == 'new' && $task->assigned_to == Auth::user()->id) --}}
+                                         @endif
+                                             <button class="text-red-600 hover:text-red-800" data-bs-toggle="modal" data-bs-target="#viewModal{{ $task->id }}">
+                                                   View
+                                            </button>
+                                       @if((Auth::user()->type == 'SQA' && $task->status == 'new') || (Auth::user()->type == 'Developer' && $task->status == 'new') || (Auth::user()->type == 'SQA' && $task->status == 'sqa_testing'))
                                             <!-- Developer Action: Accept Task -->
                                             <a href="{{ route('tasks.accept', $task->id) }}" class="text-green-600 hover:text-green-800">Accept</a> |
-                                        {{-- @endif --}}
+                                        @endif
 
-                                        {{-- @if(Auth::user()->type == 'developer' && $task->status == 'developing' && $task->assigned_to == Auth::user()->id) --}}
-                                            <!-- Developer Action: Complete Task -->
-                                            <a href="{{ route('tasks.complete', $task->id) }}" class="text-blue-600 hover:text-blue-800">Complete</a> |
-                                        {{-- @endif --}}
+                                       @if(Auth::user()->type == 'Developer' && $task->status == 'developing' && $task->users->contains('id', Auth::user()->id))
+                                           <!-- Developer Action: Complete Task -->
+                                           <a href="{{ route('tasks.complete', $task->id) }}" class="text-blue-600 hover:text-blue-800">Complete</a> |
+                                       @endif
 
-                                        {{-- @if(Auth::user()->type == 'SQA' && $task->status == 'sqa_testing') --}}
+                                        @if((Auth::user()->type == 'SQA' && $task->status == 'sqa_testing') || (Auth::user()->type == 'POC' && $task->status == 'finalized'))
                                             <!-- SQA Action: Complete / Revise Task -->
                                             <a href="{{ route('tasks.complete', $task->id) }}" class="text-green-600 hover:text-green-800">Complete</a> |
                                             <button class="text-blue-600 hover:text-blue-800" data-bs-toggle="modal" data-bs-target="#revisionModal{{ $task->id }}">
                                                 Revise
                                             </button> |
-                                        {{-- @endif --}}
+                                        @endif
+
                                     </td>
                                 </tr>
                             @endforeach
@@ -119,33 +141,35 @@
     <!-- Assign Modal -->
     @foreach ($tasks as $task)
     <div class="modal fade" id="assignModal{{ $task->id }}" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="assignModalLabel">Assign Task: {{ $task->title }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form action="{{ route('tasks.assign', $task->id) }}" method="POST">
-                    @csrf
-                    <div class="modal-body">
-                        <div class="mb-4">
-                            <label for="assigned_to" class="text-sm font-medium text-gray-700">Assign to</label>
-                            <select name="assigned_to" id="assigned_to" class="form-select mt-1 block w-full" required>
-                                @foreach ($users as $user)
-                                    <option value="{{ $user->id }}">{{ $user->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Assign Task</button>
-                    </div>
-                </form>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="assignModalLabel">Assign Task: {{ $task->title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+            <form action="{{ route('tasks.assign', $task->id) }}" method="POST">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-4">
+                        <label for="assigned_to" class="text-sm font-medium text-gray-700">Assign to</label>
+                        <select name="assigned_to[]" id="assigned_to" class="form-select mt-1 block w-full" multiple required>
+                            @foreach ($users as $user)
+                                <option value="{{ $user->id }}" 
+                                    {{ in_array($user->id, old('assigned_to', $task->users->pluck('id')->toArray())) ? 'selected' : '' }}>
+                                    {{ $user->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Assign Task</button>
+                </div>
+            </form>
         </div>
     </div>
-
+</div>
 
 <!-- Modal for viewing the task details -->
 <div class="modal fade" id="viewModal{{ $task->id }}" tabindex="-1" aria-labelledby="viewModalLabel" aria-hidden="true">
@@ -166,20 +190,44 @@
                     <label for="description" class="text-sm font-medium text-gray-700">Description</label>
                     <p>{{ $task->description }}</p>
                 </div>
-
-                <div class="mb-4">
-                    <label for="deadline" class="text-sm font-medium text-gray-700">Deadline</label>
-                    <p>{{ \Carbon\Carbon::parse($task->deadline)->format('F j, Y') }}</p>
-                </div>
+<div class="mb-4">
+    <label for="deadline" class="text-sm font-medium text-gray-700">Deadline</label>
+    @if($task->deadline)
+        <p>{{ \Carbon\Carbon::parse($task->deadline)->format('F j, Y') }}</p>
+    @else
+        <p class="text-gray-500">No deadline selected</p>
+    @endif
+</div>
 
                 <!-- File Download Section -->
-                @if($task->revision_file)
+                @if($task->file_path)
                     <div class="mb-4">
                         <label for="file" class="text-sm font-medium text-gray-700">File</label>
-                        <a href="{{ route('tasks.download', $task->id) }}" class="text-blue-600 hover:text-blue-800">Download File</a>
+                        <a href="{{ route('tasks.download', $task->id) }}" class="text-blue-600 hover:text-blue-800">Download Task File</a>
                     </div>
                 @else
                     <p>No file uploaded for this task.</p>
+                @endif
+
+                <!-- Revisions Section -->
+                @if($task->revisions->isNotEmpty())
+                    <div class="mt-4">
+                        <h5 class="text-lg font-semibold">Revisions:</h5>
+                        <ul>
+                            @foreach($task->revisions as $revision)
+                                <li class="mb-2">
+                                    <strong>{{ $revision->type }} Revision</strong>
+                                    <p>{{ $revision->details }}</p>
+                                    @if($revision->revision_file)
+                                        <!-- Download link for revision file -->
+                                        <a href="{{ route('tasks.download', ['taskId' => $task->id, 'revisionId' => $revision->id]) }}" class="text-blue-600 hover:text-blue-800">Download Revision File</a>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
+                    <p>No revisions available for this task.</p>
                 @endif
             </div>
             <div class="modal-footer">
@@ -188,6 +236,8 @@
         </div>
     </div>
 </div>
+
+
  {{-- recission modal --}}
 <div class="modal fade" id="revisionModal{{ $task->id }}" tabindex="-1" aria-labelledby="revisionModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -196,7 +246,7 @@
                 <h5 class="modal-title" id="revisionModalLabel">Revision for Task: {{ $task->title }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ route('tasks.revise', $task->id) }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('tasks.revise', $task->id) }}" method="POST" enctype="multipart/form-data" >
                 @csrf
                 <div class="modal-body">
                     <div class="mb-4">
@@ -238,17 +288,19 @@
             <form action="{{ route('tasks.request-extension', $task->id) }}" method="POST">
                 @csrf
                 <div class="modal-body">
+                    @if($task->deadline) <!-- Check if old_deadline exists -->
                     <div class="mb-4">
-    <label for="old_deadline" class="text-sm font-medium text-gray-700">Old Deadline</label>
-    <!-- Use an input type text to display the formatted date with time -->
-    <input type="text" name="old_deadline" id="old_deadline" 
-           value="{{ \Carbon\Carbon::parse($task->deadline)->format('F j, Y, g:i A') }}" 
-           class="form-control mt-1 block w-full" disabled>
-</div>
+                        <label for="old_deadline" class="text-sm font-medium text-gray-700">Old Deadline</label>
+                        <!-- Use an input type text to display the formatted date with time -->
+                        <input type="text" name="old_deadline" id="old_deadline" 
+                               value="{{ \Carbon\Carbon::parse($task->deadline)->format('F j, Y, g:i A') }}" 
+                               class="form-control mt-1 block w-full" disabled>
+                    </div>
+                    @endif
 
                     <div class="mb-4">
                         <label for="new_deadline" class="text-sm font-medium text-gray-700">New Deadline</label>
-                        <input type="date" name="new_deadline" id="new_deadline" class="form-control mt-1 block w-full" required>
+                        <input type="datetime-local" name="new_deadline" id="new_deadline" class="form-control mt-1 block w-full" required>
                     </div>
 
                     <div class="mb-4">
@@ -339,34 +391,45 @@
         </div>
     </div>
 
-    <!-- Unassign Modal -->
-    <div class="modal fade" id="unassignModal{{ $task->id }}" tabindex="-1" aria-labelledby="unassignModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="unassignModalLabel">Unassign Task: {{ $task->title }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form action="{{ route('tasks.unassign', $task->id) }}" method="POST">
-                    @csrf
-                    <div class="modal-body">
-                        <div class="mb-4">
-                            <label for="assigned_to" class="text-sm font-medium text-gray-700">Unassign Task</label>
-                            <select name="assigned_to" id="assigned_to" class="form-select mt-1 block w-full" required>
-                                @foreach ($users as $user)
-                                    <option value="{{ $user->id }}">{{ $user->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-danger">Unassign Task</button>
-                    </div>
-                </form>
+   <!-- Unassign Modal -->
+<div class="modal fade" id="unassignModal{{ $task->id }}" tabindex="-1" aria-labelledby="unassignModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="unassignModalLabel">Unassign Task: {{ $task->title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+            <form action="{{ route('tasks.unassign', $task->id) }}" method="POST">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-4">
+                        <label for="assigned_to" class="text-sm font-medium text-gray-700">Unassign Task</label>
+                        <select name="assigned_to[]" id="assigned_to" class="form-select mt-1 block w-full" multiple>
+                            <!-- Unassign All option -->
+                            <option value="unassign_all" class="text-gray-500">Unassign All</option> 
+
+                            <!-- Loop through users to display assigned users -->
+                            @foreach ($users as $user)
+                                <option value="{{ $user->id }}" 
+                                    {{ in_array($user->id, $task->users->pluck('id')->toArray()) ? 'selected' : '' }}>
+                                    {{ $user->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <small class="text-gray-500 mt-2">Select users to unassign or choose "Unassign All" to remove all users from this task.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-danger">Unassign Task</button>
+                </div>
+            </form>
         </div>
     </div>
+</div>
+
+</div>
+
     @endforeach
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
 </x-app-layout>

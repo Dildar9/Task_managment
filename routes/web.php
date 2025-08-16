@@ -63,6 +63,12 @@ Route::post('tasks/{id}/disapprove-extension', [TaskController::class, 'disappro
 // User Management Routes (only for Admin)
 Route::resource('users', UserController::class)->middleware('can:admin');
 
+Route::get('tasks/{taskId}/download/{revisionId?}', [TaskController::class, 'downloadFile'])->name('tasks.download');
+
+// mark the notifications as read
+Route::post('notifications/{id}/read', [TaskController::class, 'markAsRead']);
+
+
 // Reports Routes (Placeholder)
 Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 

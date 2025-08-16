@@ -1,5 +1,63 @@
 <x-app-layout>
-    
+     <div x-data="{ openNotifications: false }">
+    <button @click="openNotifications = !openNotifications" class="relative text-gray-700 hover:text-gray-900">
+        <span class="font-semibold">Notifications</span>
+        <span class="absolute top-0 right-0 inline-block bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+            {{ $notifications->count() }}
+        </span>
+    </button>
+
+    <!-- Notifications Dropdown -->
+    <div x-show="openNotifications" @click.outside="openNotifications = false" x-transition class="absolute right-0 mt-2 w-96 rounded-md shadow-lg bg-white border border-gray-200">
+        <div class="py-2 max-h-80 overflow-y-auto">
+            @foreach ($notifications as $notification)
+                <div class="px-4 py-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition duration-150 ease-in-out"
+                     @click="markAsRead({{ $notification->id }})">
+                    <div class="flex justify-between items-center">
+                        <div class="text-gray-800 font-medium">
+                            New task: {{ $notification->data['task_title'] }}
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            {{ \Carbon\Carbon::parse($notification->created_at)->diffForHumans() }}
+                        </div>
+                    </div>
+                    @if(isset($notification->data['remark']) && $notification->data['remark'])
+                        <div class="mt-2 text-gray-600">
+                            <strong>Remark: </strong>{{ $notification->data['remark'] }}
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+
+            <!-- If no notifications -->
+            @if ($notifications->isEmpty())
+                <div class="px-4 py-2 text-sm text-gray-500">No notifications available.</div>
+            @endif
+        </div>
+    </div>
+</div>
+
+<script>
+    function markAsRead(notificationId) {
+        fetch(`/notifications/${notificationId}/read`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({
+                _method: 'POST',
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log(data.message);
+            // Optionally update UI to show that the notification is read
+        })
+        .catch(error => console.error('Error:', error));
+    }
+</script>
+
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -87,7 +145,7 @@
             </div>
             @endcan
 
-            <!-- Reports Section (Placeholder for future features) -->
+            {{-- <!-- Reports Section (Placeholder for future features) -->
             <div class="mt-8">
                 <h3 class="text-xl font-semibold text-gray-800">Reports</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
@@ -98,7 +156,7 @@
                         </a>
                     </div>
                 </div>
-            </div>
+            </div> --}}
 
         </div>
     </div>
